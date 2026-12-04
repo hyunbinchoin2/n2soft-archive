@@ -1,7 +1,7 @@
 // src/pages/QuestionDetailPage.jsx
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth, isMine } from '../contexts/AuthContext'
 import { getQuestion, addAnswer, acceptAnswer } from '../services/archiveService'
 
 export default function QuestionDetailPage() {
@@ -63,7 +63,7 @@ export default function QuestionDetailPage() {
     </div>
   )
 
-  const isAuthor = user?.uid === question.author?.uid
+  const isAuthor = isMine(user, question.author)
   const canDelete = isAuthor || isAdmin
 
   return (

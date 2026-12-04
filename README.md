@@ -9,7 +9,7 @@ N2SOFT 임직원 전용 내부 지식 아카이브 시스템입니다.
 
 | 기능 | 설명 |
 |------|------|
-| 🔐 인증 | Google OAuth — `@n2soft.co.kr` 도메인만 접근 허용 |
+| 🔐 인증 | **N2 포털(N2 패스) 전용** — 포털에서 아카이브 카드를 눌러야만 들어올 수 있음 |
 | 🔍 검색 | Google 스타일 홈 화면 + 문서/Q&A 통합 검색 |
 | 📤 업로드 | 파일 업로드 + 업로더 이력 자동 기록 |
 | 💬 Q&A | 질문 등록 / 답변 / 채택 기능 |
@@ -20,7 +20,7 @@ N2SOFT 임직원 전용 내부 지식 아카이브 시스템입니다.
 ## 기술 스택
 
 - **Frontend**: React 18 + Vite + React Router v6
-- **Auth**: Firebase Authentication (Google OAuth)
+- **Auth**: Firebase Authentication (커스텀 토큰 — 통합 포털 서버 함수가 발급)
 - **Database**: Cloud Firestore
 - **Storage**: Firebase Storage (파일 원본)
 - **Hosting**: GitHub Pages
@@ -42,9 +42,8 @@ npm install
 
 1. [Firebase Console](https://console.firebase.google.com) 접속
 2. **새 프로젝트 생성** → 프로젝트 이름: `n2soft-archive`
-3. **Authentication** 활성화
-   - Sign-in method → **Google** 활성화
-   - 승인된 도메인에 `YOUR_ORG.github.io` 추가
+3. **Authentication** 시작하기
+   - 로그인 방법(Sign-in method)의 제공업체(이메일/비밀번호, Google 등)는 **모두 꺼 둡니다.** 포털이 만든 커스텀 토큰은 제공업체를 켜지 않아도 동작합니다.
 4. **Firestore Database** 생성 (프로덕션 모드)
 5. **Storage** 활성화
 6. **웹 앱 추가** → 설정값 복사
@@ -116,12 +115,27 @@ npm run build
 
 ---
 
-## Firebase 도메인 승인 설정
+## 로그인: N2 포털(N2 패스) 전용
 
-Firebase Authentication에 배포 도메인 추가 필수:
+아카이브에는 로그인 화면이 없습니다. 통합 포털(https://portal.n2soft.co.kr)에서 아카이브 카드를 누르면 바로 들어오고, 아카이브 주소로 직접 들어오면 "N2 포털로 가기" 안내만 나옵니다.
 
-1. `Firebase Console > Authentication > Settings > 승인된 도메인`
-2. `YOUR_ORG.github.io` 추가
+**동작 방식**
+1. 포털 서버 함수(`sso-ticket`)가 권한을 확인한 뒤, 아카이브 Firebase 프로젝트의 서비스 계정 키로 2분짜리 커스텀 토큰을 만들어 `아카이브주소/#sso=토큰`으로 엽니다.
+2. 아카이브는 토큰을 주소에서 바로 지우고 `signInWithCustomToken`으로 로그인합니다. 토큰에는 포털 메일(`n2pass_email`)과 이름(`n2pass_name`)이 들어 있습니다.
+3. Firestore·Storage 규칙은 `n2pass_email`이 있는 로그인만 받습니다. 예전 이메일+비밀번호 계정이나 직접 만든 계정으로는 데이터를 볼 수 없습니다.
+4. 로그인은 **그 탭에서만** 유지됩니다(세션 저장). 새로고침은 그대로, 탭이나 창을 닫으면 끝나고 다음에는 다시 포털을 거칩니다.
+
+**누가 들어올 수 있나:** 포털 관리 콘솔에서 아카이브 서비스의 접근 권한(부서·개별 직원)으로 정합니다. 처음 들어온 직원은 `allowedUsers`에 일반 권한으로 자동 등록되고, 관리자 권한은 아카이브 관리 화면에서 줍니다.
+
+**처음 연결하기**
+1. **기존 로그인 끄기:** Firebase 콘솔 → Authentication → 로그인 방법에서 이메일/비밀번호(와 Google)를 **사용 중지**합니다. 사용자 탭의 예전 계정은 지워도 됩니다.
+2. **규칙 게시:** `firestore.rules`를 Firestore 규칙에, `storage.rules`를 Storage 규칙에 붙여 넣고 게시합니다.
+3. **관리자 확인:** Firestore 데이터 → `allowedUsers` → **본인 포털 메일(소문자)** 문서의 `role`이 `admin`인지 확인합니다. 없으면 문서를 만들고 `role: "admin"`, `name: "이름"`을 넣습니다.
+4. **서비스 계정 키:** 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성 → JSON 전체를 포털 Supabase → Edge Functions → Secrets에 `SSO_FIREBASE_ARCHIVE`로 넣습니다. 내려받은 파일은 지웁니다.
+5. **포털에 등록:** 포털 관리 콘솔 → 서비스에서 아카이브 주소를 등록하고, 로그인 방식 **포털 계정으로 자동 로그인 (N2 패스)**, SSO 대상 이름 **`archive`**로 저장합니다.
+6. 이 저장소에 바뀐 파일을 올리면 GitHub Actions가 다시 배포합니다.
+
+포털 주소를 바꾸면 GitHub Secrets에 `VITE_PORTAL_URL`(예: `https://portal.n2soft.co.kr/`)을 넣고 `deploy.yml`의 Build env에 같은 줄을 추가합니다. 넣지 않으면 `https://portal.n2soft.co.kr/`을 씁니다.
 
 ---
 
@@ -150,9 +164,9 @@ n2soft-archive/
 │   └── 404.html                   # SPA 라우팅 지원
 ├── src/
 │   ├── contexts/
-│   │   └── AuthContext.jsx        # 인증 상태 관리
+│   │   └── AuthContext.jsx        # N2 패스 로그인, 사용자 정보
 │   ├── pages/
-│   │   ├── LoginPage.jsx          # 로그인 페이지
+│   │   ├── LoginPage.jsx          # '포털에서 열어 주세요' 안내
 │   │   ├── HomePage.jsx           # 메인 검색 홈
 │   │   ├── SearchResultsPage.jsx  # 검색 결과
 │   │   ├── UploadPage.jsx         # 문서 업로드

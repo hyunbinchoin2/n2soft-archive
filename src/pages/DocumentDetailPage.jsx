@@ -1,7 +1,7 @@
 // src/pages/DocumentDetailPage.jsx
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth, isMine } from '../contexts/AuthContext'
 import {
   getDocument, updateDocument, deleteDocument,
   incrementViewCount, addComment, getComments,
@@ -83,7 +83,7 @@ export default function DocumentDetailPage() {
     setComments(prev => prev.filter(c => c.id !== commentId))
   }
 
-  const isOwner = user?.uid === doc?.uploader?.uid
+  const isOwner = isMine(user, doc?.uploader)
   const canDelete = isOwner || isAdmin
 
   if (loading) return (
@@ -280,7 +280,7 @@ export default function DocumentDetailPage() {
                         {c.createdAt?.toDate ? c.createdAt.toDate().toLocaleDateString('ko-KR') : ''}
                       </span>
                     </div>
-                    {c.author?.uid === user?.uid && (
+                    {(isMine(user, c.author) || isAdmin) && (
                       <button
                         onClick={() => handleDeleteComment(c.id)}
                         style={{ fontSize: '0.75rem', color: 'var(--red)', background: 'none', cursor: 'pointer' }}

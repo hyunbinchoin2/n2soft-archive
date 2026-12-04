@@ -1,61 +1,87 @@
 // firestore.rules
-// Firebase Console > Firestore > Rules 에 이 내용을 붙여넣으세요
+// Firebase Console > Firestore Database > 규칙(Rules) 에 이 내용을 통째로 붙여넣고 게시하세요.
+//
+// 로그인은 통합 포털(N2 패스)로만 합니다. 포털 서버 함수가 만든 로그인 토큰에만
+// n2pass_email(포털 메일)이 들어 있으므로, 이 값이 있는 요청만 데이터를 읽고 쓸 수 있습니다.
+// 예전 이메일+비밀번호 로그인이나 Firebase 콘솔 밖에서 만든 계정으로는 아무것도 볼 수 없습니다.
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // ── 헬퍼 함수 ──────────────────────────────────────────
-    // n2soft.co.kr 도메인 계정인지 검증
-    function isN2SoftEmployee() {
+    // 포털(N2 패스)로 들어온 회사 메일 계정인지
+    function signedIn() {
       return request.auth != null
-        && request.auth.token.email.matches('.*@n2soft\\.co\\.kr');
+        && request.auth.token.n2pass_email is string
+        && request.auth.token.n2pass_email.matches('^[^@]+@n2soft[.]co[.]kr$');
+    }
+    function me() {
+      return request.auth.token.n2pass_email;
+    }
+    // 관리자: allowedUsers/{내 메일} 문서의 role 이 'admin'
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/allowedUsers/$(me()))
+        && get(/databases/$(database)/documents/allowedUsers/$(me())).data.get('role', '') == 'admin';
+    }
+    // 작성자 본인인지: 새 글은 uid, 예전 글(비밀번호 로그인 시절)은 메일로 확인
+    function owns(person) {
+      return person.uid == request.auth.uid || person.get('email', '') == me();
+    }
+    // 바뀌는 항목이 이것들뿐인지
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
-    // 요청 필드가 유효한지 검증
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
+    // ── 사용자 목록 (이름, 역할, 마지막 접속) ───────────────
+    match /allowedUsers/{email} {
+      allow read: if signedIn();
+      // 처음 들어온 본인: 이름·메일·접속 시각만 (역할은 스스로 정할 수 없음)
+      allow create: if signedIn() && email == me()
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'lastSeen']);
+      // 본인: 접속 시각·이름만 바꿀 수 있음 / 관리자: 모두
+      allow update: if signedIn()
+        && ((email == me() && onlyChanges(['lastSeen', 'name'])) || isAdmin());
+      // 관리자: 미리 등록, 삭제
+      allow create, delete: if isAdmin();
     }
 
     // ── documents 컬렉션 ────────────────────────────────────
     match /documents/{docId} {
-      // 조회: 인증된 N2SOFT 직원 전체 허용
-      allow read: if isN2SoftEmployee();
-
-      // 생성: 인증된 직원만 가능, 업로더 UID는 본인이어야 함
-      allow create: if isN2SoftEmployee()
-        && hasRequiredFields(['title', 'uploader', 'downloadURL', 'createdAt'])
-        && request.resource.data.uploader.uid == request.auth.uid;
-
-      // 수정: 업로더 본인 또는 관리자만 가능
-      allow update: if isN2SoftEmployee()
-        && (resource.data.uploader.uid == request.auth.uid
-            || request.auth.token.email == 'admin@n2soft.co.kr');
-
-      // 삭제: 업로더 본인 또는 관리자만 가능
-      allow delete: if isN2SoftEmployee()
-        && (resource.data.uploader.uid == request.auth.uid
-            || request.auth.token.email == 'admin@n2soft.co.kr');
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['title', 'uploader', 'createdAt'])
+        && request.resource.data.uploader.uid == request.auth.uid
+        && request.resource.data.uploader.email == me();
+      // 수정: 올린 사람 또는 관리자 / 조회수 올리기는 누구나
+      allow update: if signedIn()
+        && (owns(resource.data.uploader) || isAdmin() || onlyChanges(['viewCount']));
+      allow delete: if signedIn()
+        && (owns(resource.data.uploader) || isAdmin());
     }
 
     // ── questions 컬렉션 ────────────────────────────────────
     match /questions/{questionId} {
-      // 조회: 인증된 N2SOFT 직원 전체 허용
-      allow read: if isN2SoftEmployee();
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['title', 'body', 'author', 'createdAt'])
+        && request.resource.data.author.uid == request.auth.uid
+        && request.resource.data.author.email == me();
+      // 수정: 직원 누구나 (답변 추가, 채택, 조회수)
+      allow update: if signedIn();
+      allow delete: if signedIn()
+        && (owns(resource.data.author) || isAdmin());
+    }
 
-      // 생성: 인증된 직원만, 작성자 UID는 본인이어야 함
-      allow create: if isN2SoftEmployee()
-        && hasRequiredFields(['title', 'body', 'author', 'createdAt'])
-        && request.resource.data.author.uid == request.auth.uid;
-
-      // 수정: 인증된 직원 누구나 (답변 추가, 채택 등)
-      // 실제 운영 시 더 세밀한 검증 추가 가능
-      allow update: if isN2SoftEmployee();
-
-      // 삭제: 작성자 본인 또는 관리자만
-      allow delete: if isN2SoftEmployee()
-        && (resource.data.author.uid == request.auth.uid
-            || request.auth.token.email == 'admin@n2soft.co.kr');
+    // ── comments 컬렉션 (문서 댓글) ─────────────────────────
+    match /comments/{commentId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.author.uid == request.auth.uid
+        && request.resource.data.author.email == me();
+      allow delete: if signedIn()
+        && (owns(resource.data.author) || isAdmin());
     }
 
     // ── 그 외 모든 경로: 거부 ───────────────────────────────

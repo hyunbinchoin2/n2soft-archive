@@ -5,8 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import {
   collection, getDocs, doc, setDoc, deleteDoc
 } from 'firebase/firestore'
-import { sendPasswordResetEmail } from 'firebase/auth'
-import { db, auth } from '../services/firebase'
+import { db } from '../services/firebase'
 import { isOnline } from '../hooks/useOnlineStatus'
 
 export default function AdminPage() {
@@ -56,20 +55,21 @@ export default function AdminPage() {
   const handleAddUser = async (e) => {
     e.preventDefault()
     if (!form.email || !form.name) return
+    const email = form.email.trim().toLowerCase()   // 포털 메일과 같은 형태(소문자)로 저장
     setSubmitting(true)
     setMessage(null)
     try {
-      const existing = users.find(u => u.id === form.email)
+      const existing = users.find(u => u.id === email)
       if (existing) {
         setMessage({ type: 'error', text: '이미 등록된 이메일입니다.' })
         setSubmitting(false)
         return
       }
-      await setDoc(doc(db, 'allowedUsers', form.email), {
-        name: form.name, email: form.email, role: form.role,
+      await setDoc(doc(db, 'allowedUsers', email), {
+        name: form.name, email, role: form.role,
         createdAt: new Date().toISOString(), createdBy: user.email
       })
-      setMessage({ type: 'success', text: `${form.name}(${form.email}) 등록 완료! Firebase Console에서 Auth 계정도 만들어주세요.` })
+      setMessage({ type: 'success', text: `${form.name}(${email}) 등록 완료! 이 직원이 N2 포털에서 아카이브를 열면 지정한 권한으로 들어옵니다.` })
       setForm({ email: '', name: '', role: 'user' })
       setShowAddForm(false)
       fetchUsers()
@@ -80,17 +80,8 @@ export default function AdminPage() {
     }
   }
 
-  const handleResetPassword = async (email) => {
-    try {
-      await sendPasswordResetEmail(auth, email)
-      setMessage({ type: 'success', text: `${email}로 비밀번호 재설정 이메일을 발송했습니다.` })
-    } catch (err) {
-      setMessage({ type: 'error', text: `이메일 발송 실패 (${err.code}): ${err.message}` })
-    }
-  }
-
   const handleDeleteUser = async (email, name) => {
-    if (!window.confirm(`${name}(${email}) 계정을 삭제하시겠습니까?`)) return
+    if (!window.confirm(`${name}(${email})을(를) 목록에서 삭제하시겠습니까?\n\n아카이브에 들어올 수 있는지는 N2 포털에서 정합니다. 이 직원이 포털에서 다시 들어오면 일반 권한으로 다시 등록됩니다.`)) return
     try {
       await deleteDoc(doc(db, 'allowedUsers', email))
       setMessage({ type: 'success', text: `${name} 계정이 삭제됐습니다.` })
@@ -210,8 +201,8 @@ export default function AdminPage() {
             <div className="card" style={{ marginBottom: 20 }}>
               <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 6 }}>접근 권한 등록</h2>
               <p style={{ fontSize: '0.8rem', color: 'var(--text3)', marginBottom: 16, lineHeight: 1.6 }}>
-                여기서 등록 후 <strong style={{ color: 'var(--amber)' }}>Firebase Console → Authentication → Users</strong>에서
-                동일 이메일로 계정도 만들어야 로그인이 가능합니다.
+                미리 이름과 권한을 정해 둘 때 씁니다. 등록하지 않아도 <strong style={{ color: 'var(--amber)' }}>N2 포털</strong>에서
+                아카이브를 열면 일반 권한으로 자동 등록됩니다. 이메일은 포털 계정과 같은 회사 메일로 넣으세요.
               </p>
               <form onSubmit={handleAddUser} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
@@ -312,13 +303,11 @@ export default function AdminPage() {
 
                     {u.id !== user?.email && editingId !== u.id && (
                       <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap' }}>
-                        <select value={u.role} onChange={e => handleRoleChange(u.id, e.target.value)}
+                        <select value={u.role || 'user'} onChange={e => handleRoleChange(u.id, e.target.value)}
                           style={{ padding: '5px 10px', fontSize: '0.78rem', borderRadius: 6, cursor: 'pointer', background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text2)' }}>
                           <option value="user">일반</option>
                           <option value="admin">관리자</option>
                         </select>
-                        <button onClick={() => handleResetPassword(u.id)} className="btn btn-ghost"
-                          style={{ fontSize: '0.78rem', padding: '5px 10px' }}>비밀번호 초기화</button>
                         <button onClick={() => handleDeleteUser(u.id, u.name)} className="btn btn-danger"
                           style={{ fontSize: '0.78rem', padding: '5px 10px' }}>삭제</button>
                       </div>
@@ -442,10 +431,10 @@ export default function AdminPage() {
         <div className="card">
           <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: 20 }}>신규 사용자 추가 방법</h2>
           {[
-            { step: '1', title: 'Firebase Console에서 Auth 계정 생성', content: 'Firebase Console → Authentication → Users → "+ 사용자 추가" → 이메일/비밀번호 입력 후 저장' },
-            { step: '2', title: '아카이브 관리자 페이지에서 권한 등록', content: '"사용자 목록" 탭 → "+ 사용자 추가" → 동일 이메일과 이름 입력 → 권한 선택 → "권한 등록" 클릭' },
-            { step: '3', title: '사용자에게 초기 비밀번호 전달', content: 'Firebase Console에서 설정한 초기 비밀번호를 사용자에게 직접 전달하거나 비밀번호 초기화 이메일을 발송하세요.' },
-            { step: '4', title: '사용자가 첫 로그인 후 비밀번호 변경', content: '로그인 페이지 → "비밀번호를 잊으셨나요?" → 이메일로 재설정 링크 발송 → 새 비밀번호 설정' }
+            { step: '1', title: 'N2 포털에서 계정 발급', content: '포털 관리 콘솔 → 계정에서 직원의 회사 메일로 계정을 발급합니다. 아카이브는 비밀번호가 없고, 포털 계정으로만 들어옵니다.' },
+            { step: '2', title: 'N2 포털에서 아카이브 권한 주기', content: '포털 관리 콘솔 → 서비스 → 아카이브의 접근 권한에 그 직원의 부서(또는 전체 직원)가 들어 있으면 포털에 아카이브 카드가 보입니다.' },
+            { step: '3', title: '직원이 포털에서 아카이브 열기', content: '포털의 아카이브 카드를 누르면 바로 들어옵니다. 처음 들어오면 이 목록에 일반 권한으로 자동 등록됩니다.' },
+            { step: '4', title: '(필요하면) 관리자 권한 주기', content: '"사용자 목록" 탭에서 권한을 "관리자"로 바꿉니다. 미리 "+ 사용자 추가"로 등록해 두어도 됩니다.' }
           ].map((item, i) => (
             <div key={i} style={{
               display: 'flex', gap: 14,
@@ -468,7 +457,7 @@ export default function AdminPage() {
             background: 'var(--amber-bg)', border: '1px solid rgba(251,191,36,0.2)',
             borderRadius: 'var(--radius)', fontSize: '0.825rem', color: 'var(--amber)', lineHeight: 1.6
           }}>
-            ⚠️ Firebase Auth 계정 생성과 아카이브 권한 등록 두 가지를 모두 해야 로그인이 가능합니다.
+            ⚠️ 아카이브 주소로 직접 들어오면 로그인할 수 없습니다. 항상 N2 포털에서 아카이브 카드를 눌러 들어옵니다. 들어올 수 있는 사람은 포털의 아카이브 접근 권한으로 정합니다.
           </div>
         </div>
       )}
