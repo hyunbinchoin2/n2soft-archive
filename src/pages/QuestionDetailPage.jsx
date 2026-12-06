@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth, isMine } from '../contexts/AuthContext'
 import { getQuestion, addAnswer, acceptAnswer } from '../services/archiveService'
+import { Icon, Meta } from '../components/Icon'
 
 export default function QuestionDetailPage() {
   const { id } = useParams()
@@ -116,7 +117,7 @@ export default function QuestionDetailPage() {
             <div style={{ fontSize: '0.75rem', color: 'var(--text3)' }}>{question.author?.email}</div>
           </div>
           <div style={{ marginLeft: 'auto', fontSize: '0.75rem', color: 'var(--text3)' }}>
-            💬 답변 {question.answers?.length || 0}개
+            <Meta icon="chat">답변 {question.answers?.length || 0}개</Meta>
           </div>
         </div>
       </div>
@@ -143,8 +144,9 @@ export default function QuestionDetailPage() {
               key={ans.id}
               className="card"
               style={{
-                borderColor: ans.isAccepted ? 'rgba(52,211,153,0.3)' : 'var(--border)',
-                background: ans.isAccepted ? 'rgba(52,211,153,0.04)' : 'var(--bg2)',
+                borderColor: ans.isAccepted ? '#b9dcc4' : 'var(--border)',
+                background: ans.isAccepted ? '#f6fbf7' : 'var(--bg2)',
+                paddingTop: ans.isAccepted ? 40 : undefined,
                 position: 'relative'
               }}
             >
@@ -154,7 +156,7 @@ export default function QuestionDetailPage() {
                   background: 'var(--green)',
                   color: '#fff', fontSize: '0.7rem', fontWeight: 700,
                   padding: '3px 10px', borderRadius: '0 0 8px 8px'
-                }}>✓ 채택된 답변</div>
+                }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={12} />채택된 답변</span></div>
               )}
 
               <p style={{
@@ -185,13 +187,13 @@ export default function QuestionDetailPage() {
                     style={{
                       padding: '5px 14px', borderRadius: 8,
                       background: 'var(--green-bg)',
-                      color: 'var(--green)', border: '1px solid rgba(52,211,153,0.2)',
+                      color: 'var(--green)', border: '1px solid #cfe6d6',
                       fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
                       transition: 'background 0.15s'
                     }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(52,211,153,0.2)'}
+                    onMouseEnter={e => e.currentTarget.style.background = '#dcefe2'}
                     onMouseLeave={e => e.currentTarget.style.background = 'var(--green-bg)'}
-                  >✓ 채택</button>
+                  ><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="check" size={13} />채택</span></button>
                 )}
               </div>
             </div>

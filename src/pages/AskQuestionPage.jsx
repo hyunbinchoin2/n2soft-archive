@@ -132,7 +132,7 @@ export default function AskQuestionPage() {
 
         {error && (
           <div style={{
-            background: 'var(--red-bg)', border: '1px solid rgba(248,113,113,0.2)',
+            background: 'var(--red-bg)', border: '1px solid #f1cdc9',
             borderRadius: 'var(--radius)', padding: '12px 16px',
             color: 'var(--red)', fontSize: '0.875rem'
           }}>{error}</div>

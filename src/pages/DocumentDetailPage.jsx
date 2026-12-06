@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth, isMine } from '../contexts/AuthContext'
+import { Icon, FileBadge, Meta } from '../components/Icon'
 import {
   getDocument, updateDocument, deleteDocument,
   incrementViewCount, addComment, getComments,
@@ -151,10 +152,9 @@ export default function DocumentDetailPage() {
         ) : (
           <>
             <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: '3rem', lineHeight: 1 }}>{getFileEmoji(doc.fileType)}</span>
+              <FileBadge type={doc.fileType} size={56} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span className="badge badge-blue">{doc.fileType?.toUpperCase()}</span>
                   <span className="badge badge-blue">{doc.category}</span>
                 </div>
                 <h1 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 10, lineHeight: 1.3 }}>
@@ -180,9 +180,9 @@ export default function DocumentDetailPage() {
               justifyContent: 'space-between', flexWrap: 'wrap', gap: 12
             }}>
               <div style={{ display: 'flex', gap: 16, fontSize: '0.8rem', color: 'var(--text3)', flexWrap: 'wrap' }}>
-                <span>👁 {doc.viewCount || 0}회</span>
-                <span>📦 {(doc.fileSize / 1024 / 1024).toFixed(2)} MB</span>
-                <span>👤 {doc.uploader?.name}</span>
+                <Meta icon="eye" label="조회수">{doc.viewCount || 0}회</Meta>
+                {doc.fileSize > 0 && <Meta icon="box" label="파일 크기">{(doc.fileSize / 1024 / 1024).toFixed(2)} MB</Meta>}
+                <Meta icon="user" label="올린 사람">{doc.uploader?.name}</Meta>
               </div>
               {canDelete && (
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -190,13 +190,13 @@ export default function DocumentDetailPage() {
                     onClick={() => setEditing(true)}
                     className="btn btn-ghost"
                     style={{ fontSize: '0.8rem', padding: '6px 14px', display: isOwner ? undefined : 'none' }}
-                  >✏️ 수정</button>
+                  ><Icon name="edit" size={14} />수정</button>
                   <button
                     onClick={handleDelete}
                     disabled={deleting}
                     className="btn btn-danger"
                     style={{ fontSize: '0.8rem', padding: '6px 14px' }}
-                  >🗑 삭제</button>
+                  ><Icon name="trash" size={14} />삭제</button>
                 </div>
               )}
             </div>
@@ -213,7 +213,7 @@ export default function DocumentDetailPage() {
           className="btn btn-primary"
           style={{ display: 'inline-flex', marginBottom: 24, textDecoration: 'none' }}
         >
-          ⬇️ 파일 다운로드
+          <Icon name="download" size={16} />파일 다운로드
         </a>
       )}
 
@@ -228,7 +228,7 @@ export default function DocumentDetailPage() {
               borderRadius: 'var(--radius)', border: '1px solid var(--border)',
               flexWrap: 'wrap'
             }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', flexShrink: 0 }} />
+              <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--text)', flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <span style={{ fontWeight: 500, fontSize: '0.875rem' }}>{h.name}</span>
                 <span style={{ color: 'var(--text3)', fontSize: '0.8rem', marginLeft: 8 }}>{h.email}</span>
@@ -333,13 +333,4 @@ function Avatar({ user, size = 36 }) {
         alignItems: 'center', justifyContent: 'center',
         color: 'var(--accent2)', fontWeight: 700, fontSize: size * 0.4
       }}>{initial}</div>
-}
-
-function getFileEmoji(type) {
-  const map = {
-    pdf: '📄', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
-    ppt: '📋', pptx: '📋', png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-    gif: '🖼️', mp4: '🎬', mp3: '🎵', zip: '📦', txt: '📃'
-  }
-  return map[type?.toLowerCase()] || '📁'
 }

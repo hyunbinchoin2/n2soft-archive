@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../services/firebase'
 import { isOnline } from '../hooks/useOnlineStatus'
+import { Icon } from '../components/Icon'
 
 export default function AdminPage() {
   const { user, isAdmin } = useAuth()
@@ -157,13 +158,13 @@ export default function AdminPage() {
           { key: 'online', label: `온라인 현황`, badge: onlineUsers.length },
           { key: 'guide',  label: '신규 사용자 추가 방법' }
         ].map(t => (
-          <button key={t.key} onClick={() => { setActiveTab(t.key); if (t.key === 'online') fetchUsers() }} style={{
+          <button className="chip" aria-pressed={activeTab === t.key} key={t.key} onClick={() => { setActiveTab(t.key); if (t.key === 'online') fetchUsers() }} style={{
             padding: '7px 16px', borderRadius: 8, fontSize: '0.875rem',
             fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
             display: 'flex', alignItems: 'center', gap: 6,
-            background: activeTab === t.key ? 'var(--accent-bg)' : 'var(--surface)',
-            color: activeTab === t.key ? 'var(--accent2)' : 'var(--text2)',
-            border: activeTab === t.key ? '1px solid var(--accent-border)' : '1px solid var(--border)'
+            background: activeTab === t.key ? 'var(--text)' : '#fff',
+            color: activeTab === t.key ? '#fff' : 'var(--text2)',
+            border: activeTab === t.key ? '1px solid var(--text)' : '1px solid var(--border2)'
           }}>
             {t.label}
             {t.badge > 0 && (
@@ -181,7 +182,7 @@ export default function AdminPage() {
       {message && (
         <div style={{
           background: message.type === 'success' ? 'var(--green-bg)' : 'var(--red-bg)',
-          border: `1px solid ${message.type === 'success' ? 'rgba(52,211,153,0.2)' : 'rgba(248,113,113,0.2)'}`,
+          border: `1px solid ${message.type === 'success' ? '#cfe6d6' : '#f1cdc9'}`,
           borderRadius: 'var(--radius)', padding: '12px 16px',
           color: message.type === 'success' ? 'var(--green)' : 'var(--red)',
           fontSize: '0.875rem', marginBottom: 20, lineHeight: 1.6
@@ -290,7 +291,7 @@ export default function AdminPage() {
                           }}
                             onMouseEnter={e => { e.currentTarget.style.color = 'var(--text)'; e.currentTarget.style.borderColor = 'var(--border2)' }}
                             onMouseLeave={e => { e.currentTarget.style.color = 'var(--text3)'; e.currentTarget.style.borderColor = 'var(--border)' }}
-                          >✏️ 이름 변경</button>
+                          ><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="edit" size={12} />이름 변경</span></button>
                         </div>
                       )}
                       <div style={{ fontSize: '0.8rem', color: 'var(--text3)', marginTop: 4, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -328,7 +329,7 @@ export default function AdminPage() {
               5분 이내 활동 기준 · 30초마다 자동 갱신
             </p>
             <button onClick={fetchUsers} className="btn btn-ghost" style={{ fontSize: '0.8rem', padding: '6px 12px' }}>
-              🔄 새로고침
+              <Icon name="refresh" size={14} />새로고침
             </button>
           </div>
 
@@ -356,8 +357,8 @@ export default function AdminPage() {
                   <div key={u.id} style={{
                     display: 'flex', alignItems: 'center', gap: 12,
                     padding: '12px 16px',
-                    background: 'rgba(52,211,153,0.04)',
-                    border: '1px solid rgba(52,211,153,0.2)',
+                    background: '#f6fbf7',
+                    border: '1px solid #cfe6d6',
                     borderRadius: 'var(--radius)'
                   }}>
                     <div style={{ position: 'relative' }}>
@@ -454,10 +455,10 @@ export default function AdminPage() {
           ))}
           <div style={{
             marginTop: 20, padding: '14px 16px',
-            background: 'var(--amber-bg)', border: '1px solid rgba(251,191,36,0.2)',
+            background: 'var(--amber-bg)', border: '1px solid #efdcae',
             borderRadius: 'var(--radius)', fontSize: '0.825rem', color: 'var(--amber)', lineHeight: 1.6
           }}>
-            ⚠️ 아카이브 주소로 직접 들어오면 로그인할 수 없습니다. 항상 N2 포털에서 아카이브 카드를 눌러 들어옵니다. 들어올 수 있는 사람은 포털의 아카이브 접근 권한으로 정합니다.
+            아카이브 주소로 직접 들어오면 로그인할 수 없습니다. 항상 N2 포털에서 아카이브 카드를 눌러 들어옵니다. 들어올 수 있는 사람은 포털의 아카이브 접근 권한으로 정합니다.
           </div>
         </div>
       )}

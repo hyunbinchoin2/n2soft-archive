@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { getDocuments, getQuestions, CATEGORIES } from '../services/archiveService'
+import { Icon, FileBadge } from '../components/Icon'
 
 export default function HomePage() {
   const { user, userInfo } = useAuth()
@@ -36,44 +37,40 @@ export default function HomePage() {
       <div style={{
         display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
-        padding: '80px 24px 60px', textAlign: 'center'
+        padding: 'clamp(48px, 9vw, 88px) 20px clamp(40px, 7vw, 64px)', textAlign: 'center',
+        background: 'var(--surface)', borderBottom: '1px solid var(--border)', marginBottom: 40
       }}>
         <p style={{
-          fontSize: '0.85rem', color: 'var(--text3)',
-          marginBottom: 12, fontWeight: 500,
-          letterSpacing: '0.06em', textTransform: 'uppercase'
+          fontSize: '1rem', color: 'var(--text2)',
+          marginBottom: 10, fontWeight: 500
         }}>
           {firstName}님, 무엇을 찾고 계신가요?
         </p>
 
         <h1 style={{
-          fontSize: 'clamp(2rem, 5vw, 3.5rem)',
-          fontWeight: 800, color: 'var(--text)',
-          letterSpacing: '-0.04em', marginBottom: 40, lineHeight: 1.1
+          fontSize: 'clamp(2rem, 5vw, 3.2rem)',
+          fontWeight: 700, color: 'var(--text)',
+          letterSpacing: '-0.035em', marginBottom: 32, lineHeight: 1.1
         }}>
-          N2SOFT<br/>
-          <span style={{
-            background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%)',
-            WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
-          }}>Knowledge Archive</span>
+          N2SOFT Knowledge Archive
         </h1>
 
         {/* 검색창 */}
         <form onSubmit={handleSearch} style={{ width: '100%', maxWidth: 640 }}>
           <div style={{
             display: 'flex', alignItems: 'center',
-            background: 'var(--bg2)', border: '1px solid var(--border2)',
-            borderRadius: 100, padding: '6px 6px 6px 24px', gap: 8,
-            boxShadow: '0 8px 40px rgba(0,0,0,0.3)',
-            transition: 'border-color 0.2s, box-shadow 0.2s'
+            background: '#fff', border: '1px solid var(--border2)',
+            borderRadius: 100, padding: '6px 6px 6px 22px', gap: 8,
+            boxShadow: '0 10px 30px rgba(21,24,29,0.07)',
+            transition: 'border-color 0.2s, box-shadow 0.3s'
           }}
           onFocus={e => {
-            e.currentTarget.style.borderColor = 'var(--accent-border)'
-            e.currentTarget.style.boxShadow = '0 8px 40px rgba(0,0,0,0.3), 0 0 0 3px var(--accent-bg)'
+            e.currentTarget.style.borderColor = 'var(--text)'
+            e.currentTarget.style.boxShadow = '0 14px 36px rgba(21,24,29,0.10), 0 0 0 3px rgba(21,24,29,0.10)'
           }}
           onBlur={e => {
             e.currentTarget.style.borderColor = 'var(--border2)'
-            e.currentTarget.style.boxShadow = '0 8px 40px rgba(0,0,0,0.3)'
+            e.currentTarget.style.boxShadow = '0 10px 30px rgba(21,24,29,0.07)'
           }}
           >
             <span style={{ color: 'var(--text3)', flexShrink: 0 }}>
@@ -84,9 +81,10 @@ export default function HomePage() {
             <input
               type="text" value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="문서, Q&A, 태그 검색..."
+              placeholder="문서, Q&A, 태그 검색"
+              aria-label="아카이브 검색"
               style={{
-                flex: 1, border: 'none', background: 'transparent',
+                flex: 1, minWidth: 0, border: 'none', background: 'transparent', boxShadow: 'none',
                 fontSize: '1.05rem', padding: '10px 4px', color: 'var(--text)'
               }}
               autoFocus
@@ -106,19 +104,17 @@ export default function HomePage() {
               key={cat}
               onClick={() => navigate(`/search?q=${encodeURIComponent(cat)}`)}
               style={{
-                padding: '5px 14px', borderRadius: 100,
-                background: 'var(--surface)', border: '1px solid var(--border)',
-                color: 'var(--text2)', fontSize: '0.8rem',
-                cursor: 'pointer', transition: 'all 0.15s'
+                height: 34, padding: '0 14px', borderRadius: 100,
+                background: '#fff', border: '1px solid var(--border2)',
+                color: 'var(--text2)', fontSize: '0.85rem',
+                cursor: 'pointer', transition: 'border-color .15s, color .15s, transform .15s'
               }}
               onMouseEnter={e => {
-                e.currentTarget.style.background = 'var(--accent-bg)'
-                e.currentTarget.style.borderColor = 'var(--accent-border)'
-                e.currentTarget.style.color = 'var(--accent2)'
+                e.currentTarget.style.borderColor = 'var(--text)'
+                e.currentTarget.style.color = 'var(--text)'
               }}
               onMouseLeave={e => {
-                e.currentTarget.style.background = 'var(--surface)'
-                e.currentTarget.style.borderColor = 'var(--border)'
+                e.currentTarget.style.borderColor = 'var(--border2)'
                 e.currentTarget.style.color = 'var(--text2)'
               }}
             >{cat}</button>
@@ -131,7 +127,7 @@ export default function HomePage() {
         {loading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="skeleton" style={{ height: 100 }} />
+              <div key={i} className="skeleton" style={{ height: 72 }} />
             ))}
           </div>
         ) : (
@@ -170,8 +166,8 @@ export default function HomePage() {
           gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
           gap: 12, marginTop: 32
         }}>
-          <QuickAction icon="📤" title="문서 등록" desc="파일 업로드 또는 글 작성" onClick={() => navigate('/upload')} />
-          <QuickAction icon="💬" title="질문하기" desc="동료에게 질문하고 아카이브 확장" onClick={() => navigate('/qa/ask')} />
+          <QuickAction icon={<Icon name="upload" size={20} />} title="문서 등록" desc="파일을 올리거나 글로 남깁니다" onClick={() => navigate('/upload')} />
+          <QuickAction icon={<Icon name="chat" size={20} />} title="질문하기" desc="동료에게 묻고, 답을 아카이브에 쌓습니다" onClick={() => navigate('/qa/ask')} />
         </div>
       </div>
     </div>
@@ -182,11 +178,11 @@ function SectionHeader({ title, href }) {
   const navigate = useNavigate()
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-      <h2 style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text)' }}>{title}</h2>
+      <h2 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text)' }}>{title}</h2>
       <button
         onClick={() => navigate(href)}
-        style={{ fontSize: '0.8rem', color: 'var(--accent2)', background: 'none', cursor: 'pointer' }}
-      >전체 보기 →</button>
+        style={{ display: 'inline-flex', alignItems: 'center', gap: 2, fontSize: '0.85rem', fontWeight: 500, color: 'var(--text2)', background: 'none', cursor: 'pointer' }}
+      >전체 보기<Icon name="chevron" size={14} /></button>
     </div>
   )
 }
@@ -194,6 +190,7 @@ function SectionHeader({ title, href }) {
 function DocCard({ doc, navigate }) {
   return (
     <button
+      className="lift"
       onClick={() => navigate(`/documents/${doc.id}`)}
       style={{
         display: 'flex', alignItems: 'center', gap: 12,
@@ -211,7 +208,7 @@ function DocCard({ doc, navigate }) {
         e.currentTarget.style.background = 'var(--bg2)'
       }}
     >
-      <span style={{ fontSize: '1.4rem' }}>{getFileEmoji(doc.fileType)}</span>
+      <FileBadge type={doc.fileType} size={38} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{
           fontWeight: 500, fontSize: '0.875rem', color: 'var(--text)',
@@ -221,9 +218,6 @@ function DocCard({ doc, navigate }) {
           {doc.uploader?.name} · {doc.category}
         </div>
       </div>
-      {doc.fileType && doc.fileType !== 'text' && (
-        <span className="badge badge-blue">{doc.fileType.toUpperCase()}</span>
-      )}
     </button>
   )
 }
@@ -232,6 +226,7 @@ function QACard({ qa, navigate }) {
   const answerCount = qa.answers?.length || 0
   return (
     <button
+      className="lift"
       onClick={() => navigate(`/qa/${qa.id}`)}
       style={{
         display: 'flex', alignItems: 'flex-start', gap: 12,
@@ -278,7 +273,7 @@ function QuickAction({ icon, title, desc, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="card"
+      className="card lift"
       style={{
         display: 'flex', alignItems: 'center', gap: 16,
         cursor: 'pointer', textAlign: 'left',
@@ -286,15 +281,13 @@ function QuickAction({ icon, title, desc, onClick }) {
         transition: 'all 0.2s', width: '100%'
       }}
       onMouseEnter={e => {
-        e.currentTarget.style.borderColor = 'var(--accent-border)'
-        e.currentTarget.style.background = 'var(--surface)'
+        e.currentTarget.style.borderColor = 'var(--border-strong)'
       }}
       onMouseLeave={e => {
         e.currentTarget.style.borderColor = 'var(--border)'
-        e.currentTarget.style.background = 'var(--bg2)'
       }}
     >
-      <span style={{ fontSize: '1.8rem' }}>{icon}</span>
+      <span style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--surface)', display: 'grid', placeItems: 'center', color: 'var(--text)', flexShrink: 0 }}>{icon}</span>
       <div>
         <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text)' }}>{title}</div>
         <div style={{ fontSize: '0.8rem', color: 'var(--text3)', marginTop: 2 }}>{desc}</div>
@@ -312,13 +305,4 @@ function EmptyState({ text }) {
       border: '1px dashed var(--border)'
     }}>{text}</div>
   )
-}
-
-function getFileEmoji(type) {
-  const map = {
-    pdf: '📄', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
-    ppt: '📋', pptx: '📋', png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-    gif: '🖼️', mp4: '🎬', mp3: '🎵', zip: '📦', txt: '📃', text: '📝'
-  }
-  return map[type?.toLowerCase()] || '📁'
 }

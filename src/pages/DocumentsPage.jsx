@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getDocuments, CATEGORIES } from '../services/archiveService'
+import { FileBadge, Meta, EmptyIcon } from '../components/Icon'
 
 export default function DocumentsPage() {
   const navigate = useNavigate()
@@ -36,16 +37,16 @@ export default function DocumentsPage() {
       {/* 카테고리 필터 */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 24 }}>
         {CATEGORIES.map(cat => (
-          <button
+          <button className="chip" aria-pressed={category === cat}
             key={cat}
             onClick={() => setCategory(cat)}
             style={{
-              padding: '5px 14px', borderRadius: 100,
+              height: 34, padding: '0 14px', borderRadius: 100,
               fontSize: '0.8rem', fontWeight: 500,
               cursor: 'pointer', transition: 'all 0.15s',
-              background: category === cat ? 'var(--accent-bg)' : 'var(--surface)',
-              color: category === cat ? 'var(--accent2)' : 'var(--text2)',
-              border: category === cat ? '1px solid var(--accent-border)' : '1px solid var(--border)'
+              background: category === cat ? 'var(--text)' : '#fff',
+              color: category === cat ? '#fff' : 'var(--text2)',
+              border: category === cat ? '1px solid var(--text)' : '1px solid var(--border2)'
             }}
           >{cat}</button>
         ))}
@@ -60,11 +61,12 @@ export default function DocumentsPage() {
         </div>
       ) : docs.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 24px', color: 'var(--text3)' }}>
-          <div style={{ fontSize: '3rem', marginBottom: 16 }}>📂</div>
+          <EmptyIcon name="folder" />
           <p style={{ fontSize: '1rem', color: 'var(--text2)' }}>
             {category === '전체' ? '아직 등록된 문서가 없습니다' : `'${category}' 카테고리에 문서가 없습니다`}
           </p>
           <button
+            className="lift"
             onClick={() => navigate('/upload')}
             className="btn btn-primary"
             style={{ marginTop: 16 }}
@@ -74,6 +76,7 @@ export default function DocumentsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {docs.map(doc => (
             <button
+              className="lift"
               key={doc.id}
               onClick={() => navigate(`/documents/${doc.id}`)}
               style={{
@@ -91,18 +94,13 @@ export default function DocumentsPage() {
                 e.currentTarget.style.background = 'var(--bg2)'
               }}
             >
-              <span style={{ fontSize: '1.6rem', lineHeight: 1.2, flexShrink: 0 }}>
-                {getFileEmoji(doc.fileType)}
-              </span>
+              <FileBadge type={doc.fileType} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                   <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text)' }}>
                     {doc.title}
                   </span>
                   <span className="badge badge-blue">{doc.category}</span>
-                  {doc.fileType && doc.fileType !== 'text' && (
-                    <span className="badge badge-blue">{doc.fileType.toUpperCase()}</span>
-                  )}
                 </div>
                 {doc.description && (
                   <p style={{
@@ -114,8 +112,8 @@ export default function DocumentsPage() {
                   display: 'flex', gap: 12, marginTop: 6,
                   fontSize: '0.75rem', color: 'var(--text3)', flexWrap: 'wrap'
                 }}>
-                  <span>👤 {doc.uploader?.name}</span>
-                  <span>👁 {doc.viewCount || 0}</span>
+                  <Meta icon="user" label="올린 사람">{doc.uploader?.name}</Meta>
+                  <Meta icon="eye" label="조회수">{doc.viewCount || 0}</Meta>
                   {doc.tags?.slice(0, 3).map(t => (
                     <span key={t} className="tag" style={{ fontSize: '0.7rem', padding: '0 6px' }}>#{t}</span>
                   ))}
@@ -127,13 +125,4 @@ export default function DocumentsPage() {
       )}
     </div>
   )
-}
-
-function getFileEmoji(type) {
-  const map = {
-    pdf: '📄', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
-    ppt: '📋', pptx: '📋', png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-    gif: '🖼️', mp4: '🎬', mp3: '🎵', zip: '📦', txt: '📃', text: '📝'
-  }
-  return map[type?.toLowerCase()] || '📁'
 }

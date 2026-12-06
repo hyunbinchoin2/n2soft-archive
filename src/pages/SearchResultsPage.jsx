@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { searchDocuments } from '../services/archiveService'
+import { Icon, FileBadge, Meta, EmptyIcon } from '../components/Icon'
 
 export default function SearchResultsPage() {
   const [params] = useSearchParams()
@@ -44,21 +45,21 @@ export default function SearchResultsPage() {
         <div style={{
           display: 'flex', gap: 10, alignItems: 'center'
         }}>
-          <div style={{
-            flex: 1, display: 'flex', alignItems: 'center', gap: 12,
-            background: 'var(--bg2)', border: '1px solid var(--border2)',
-            borderRadius: 100, padding: '10px 20px'
+          <div className="search-box" style={{
+            flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10,
+            background: '#fff', border: '1px solid var(--border2)',
+            borderRadius: 100, padding: '0 16px', height: 46
           }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" strokeWidth="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
+            <span style={{ color: 'var(--text3)', display: 'flex' }}><Icon name="search" size={18} /></span>
             <input
               type="text"
               value={query}
+              aria-label="검색어"
+              placeholder="문서, Q&A, 태그 검색"
               onChange={e => setQuery(e.target.value)}
               style={{
-                flex: 1, border: 'none', background: 'transparent',
-                fontSize: '1rem', color: 'var(--text)'
+                flex: 1, minWidth: 0, border: 'none', background: 'transparent', boxShadow: 'none',
+                fontSize: '1rem', color: 'var(--text)', height: '100%'
               }}
               autoFocus
             />
@@ -74,7 +75,7 @@ export default function SearchResultsPage() {
               </button>
             )}
           </div>
-          <button type="submit" className="btn btn-primary" style={{ borderRadius: 100 }}>검색</button>
+          <button type="submit" className="btn btn-primary" style={{ borderRadius: 100, height: 46, flexShrink: 0 }}>검색</button>
         </div>
       </form>
 
@@ -94,16 +95,16 @@ export default function SearchResultsPage() {
               { key: 'document', label: `문서 ${docCount}` },
               { key: 'question', label: `Q&A ${qaCount}` }
             ].map(t => (
-              <button
+              <button className="chip" aria-pressed={filter === t.key}
                 key={t.key}
                 onClick={() => setFilter(t.key)}
                 style={{
-                  padding: '5px 14px', borderRadius: 100,
+                  height: 34, padding: '0 14px', borderRadius: 100,
                   fontSize: '0.8rem', fontWeight: 500,
                   cursor: 'pointer', transition: 'all 0.15s',
-                  background: filter === t.key ? 'var(--accent-bg)' : 'var(--surface)',
-                  color: filter === t.key ? 'var(--accent2)' : 'var(--text2)',
-                  border: filter === t.key ? '1px solid var(--accent-border)' : '1px solid var(--border)'
+                  background: filter === t.key ? 'var(--text)' : '#fff',
+                  color: filter === t.key ? '#fff' : 'var(--text2)',
+                  border: filter === t.key ? '1px solid var(--text)' : '1px solid var(--border2)'
                 }}
               >{t.label}</button>
             ))}
@@ -125,10 +126,11 @@ export default function SearchResultsPage() {
         }}>
           {q
             ? <>
-                <div style={{ fontSize: '3rem', marginBottom: 16 }}>🔍</div>
+                <EmptyIcon name="search" />
                 <p style={{ fontSize: '1rem', color: 'var(--text2)' }}>"{q}"에 대한 검색 결과가 없습니다</p>
                 <p style={{ fontSize: '0.85rem', marginTop: 8 }}>다른 키워드로 검색하거나 문서를 업로드해보세요</p>
                 <button
+                  className="lift"
                   onClick={() => navigate('/upload')}
                   className="btn btn-primary"
                   style={{ marginTop: 20 }}
@@ -157,7 +159,7 @@ function highlight(text = '', keyword = '') {
   return (
     <>
       {text.slice(0, idx)}
-      <mark style={{ background: 'var(--accent-bg)', color: 'var(--accent2)', borderRadius: 3 }}>
+      <mark style={{ background: 'var(--brand-soft)', color: 'var(--brand-d)', borderRadius: 3, padding: '0 1px' }}>
         {text.slice(idx, idx + keyword.length)}
       </mark>
       {text.slice(idx + keyword.length)}
@@ -168,6 +170,7 @@ function highlight(text = '', keyword = '') {
 function DocResult({ item, navigate, query }) {
   return (
     <button
+      className="lift"
       onClick={() => navigate(`/documents/${item.id}`)}
       style={{
         display: 'flex', gap: 16, padding: '16px 20px',
@@ -184,13 +187,12 @@ function DocResult({ item, navigate, query }) {
         e.currentTarget.style.background = 'var(--bg2)'
       }}
     >
-      <span style={{ fontSize: '1.6rem', lineHeight: 1.2 }}>{getFileEmoji(item.fileType)}</span>
+      <FileBadge type={item.fileType} size={40} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text)' }}>
             {highlight(item.title, query)}
           </span>
-          <span className="badge badge-blue">{item.fileType?.toUpperCase()}</span>
           <span className="badge badge-blue">{item.category}</span>
         </div>
         {item.description && (
@@ -205,9 +207,9 @@ function DocResult({ item, navigate, query }) {
           display: 'flex', gap: 12, marginTop: 6,
           fontSize: '0.75rem', color: 'var(--text3)'
         }}>
-          <span>📁 문서</span>
-          <span>👤 {item.uploader?.name}</span>
-          <span>👁 {item.viewCount || 0}</span>
+          <Meta icon="file">문서</Meta>
+          <Meta icon="user" label="올린 사람">{item.uploader?.name}</Meta>
+          <Meta icon="eye" label="조회수">{item.viewCount || 0}</Meta>
           {item.tags?.slice(0, 3).map(t => (
             <span key={t} className="tag" style={{ fontSize: '0.7rem', padding: '0 6px' }}>#{t}</span>
           ))}
@@ -221,6 +223,7 @@ function QAResult({ item, navigate, query }) {
   const ans = item.answers?.length || 0
   return (
     <button
+      className="lift"
       onClick={() => navigate(`/qa/${item.id}`)}
       style={{
         display: 'flex', gap: 16, padding: '16px 20px',
@@ -267,19 +270,10 @@ function QAResult({ item, navigate, query }) {
           display: 'flex', gap: 12, marginTop: 6,
           fontSize: '0.75rem', color: 'var(--text3)'
         }}>
-          <span>💬 Q&A</span>
-          <span>👤 {item.author?.name}</span>
+          <Meta icon="chat">Q&A</Meta>
+          <Meta icon="user" label="질문한 사람">{item.author?.name}</Meta>
         </div>
       </div>
     </button>
   )
-}
-
-function getFileEmoji(type) {
-  const map = {
-    pdf: '📄', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
-    ppt: '📋', pptx: '📋', png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-    gif: '🖼️', mp4: '🎬', mp3: '🎵', zip: '📦', txt: '📃'
-  }
-  return map[type?.toLowerCase()] || '📁'
 }

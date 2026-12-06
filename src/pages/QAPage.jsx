@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getQuestions, CATEGORIES } from '../services/archiveService'
+import { Meta, EmptyIcon } from '../components/Icon'
 
 export default function QAPage() {
   const navigate = useNavigate()
@@ -36,6 +37,7 @@ export default function QAPage() {
           </p>
         </div>
         <button
+          className="lift"
           onClick={() => navigate('/qa/ask')}
           className="btn btn-primary"
         >
@@ -56,15 +58,15 @@ export default function QAPage() {
           { key: 'open',     label: '미해결' },
           { key: 'resolved', label: '해결됨' }
         ].map(t => (
-          <button
+          <button className="chip" aria-pressed={filter === t.key}
             key={t.key}
             onClick={() => setFilter(t.key)}
             style={{
-              padding: '5px 14px', borderRadius: 100, fontSize: '0.8rem',
+              height: 34, padding: '0 14px', borderRadius: 100, fontSize: '0.8rem',
               fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
-              background: filter === t.key ? 'var(--accent-bg)' : 'var(--surface)',
-              color: filter === t.key ? 'var(--accent2)' : 'var(--text2)',
-              border: filter === t.key ? '1px solid var(--accent-border)' : '1px solid var(--border)'
+              background: filter === t.key ? 'var(--text)' : '#fff',
+              color: filter === t.key ? '#fff' : 'var(--text2)',
+              border: filter === t.key ? '1px solid var(--text)' : '1px solid var(--border2)'
             }}
           >{t.label}</button>
         ))}
@@ -77,7 +79,7 @@ export default function QAPage() {
             key={cat}
             onClick={() => setCategory(cat)}
             style={{
-              padding: '5px 14px', borderRadius: 100, fontSize: '0.8rem',
+              height: 34, padding: '0 14px', borderRadius: 100, fontSize: '0.8rem',
               fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s',
               background: category === cat ? 'var(--surface2)' : 'transparent',
               color: category === cat ? 'var(--text)' : 'var(--text3)',
@@ -99,9 +101,10 @@ export default function QAPage() {
           textAlign: 'center', padding: '60px 24px',
           color: 'var(--text3)'
         }}>
-          <div style={{ fontSize: '3rem', marginBottom: 16 }}>💬</div>
+          <EmptyIcon name="chat" />
           <p style={{ fontSize: '1rem', color: 'var(--text2)' }}>아직 질문이 없습니다</p>
           <button
+            className="lift"
             onClick={() => navigate('/qa/ask')}
             className="btn btn-primary"
             style={{ marginTop: 16 }}
@@ -111,6 +114,7 @@ export default function QAPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {filtered.map(q => (
             <button
+              className="lift"
               key={q.id}
               onClick={() => navigate(`/qa/${q.id}`)}
               style={{
@@ -134,7 +138,7 @@ export default function QAPage() {
                 flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
                 background: q.status === 'resolved' ? 'var(--green-bg)' : 'var(--surface)',
                 borderRadius: 8, padding: '6px 0',
-                border: `1px solid ${q.status === 'resolved' ? 'rgba(52,211,153,0.2)' : 'var(--border)'}`
+                border: `1px solid ${q.status === 'resolved' ? '#cfe6d6' : 'var(--border)'}`
               }}>
                 <span style={{
                   fontSize: '1.2rem', fontWeight: 700,
@@ -163,7 +167,7 @@ export default function QAPage() {
                   display: 'flex', gap: 12, marginTop: 6,
                   fontSize: '0.75rem', color: 'var(--text3)', flexWrap: 'wrap'
                 }}>
-                  <span>👤 {q.author?.name}</span>
+                  <Meta icon="user" label="질문한 사람">{q.author?.name}</Meta>
                   {q.tags?.slice(0, 3).map(t => (
                     <span key={t} className="tag" style={{ fontSize: '0.7rem', padding: '0 6px' }}>#{t}</span>
                   ))}

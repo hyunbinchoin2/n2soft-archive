@@ -1,6 +1,6 @@
 // src/App.jsx
 import { useEffect } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './contexts/AuthContext'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import Navbar from './components/Navbar'
@@ -38,14 +38,15 @@ function FullPageSpinner() {
       alignItems: 'center', justifyContent: 'center',
       flexDirection: 'column', gap: 16
     }}>
-      <div className="spinner" style={{ width: 32, height: 32 }} />
-      <p style={{ color: 'var(--text3)', fontSize: '0.875rem' }}>불러오는 중...</p>
+      <div className="spinner" style={{ width: 28, height: 28 }} />
+      <p style={{ color: 'var(--text3)', fontSize: '0.875rem' }}>불러오는 중입니다…</p>
     </div>
   )
 }
 
 export default function App() {
   const { isAuthenticated, user, userInfo } = useAuth()
+  const location = useLocation()
 
   // 온라인 상태 추적
   useOnlineStatus(isAuthenticated ? user : null, userInfo)
@@ -53,6 +54,8 @@ export default function App() {
   return (
     <>
       {isAuthenticated && <Navbar />}
+      {/* 주소가 바뀔 때만 화면이 한 번 떠오르며 들어옴 */}
+      <div key={location.pathname} className="route-enter">
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
@@ -91,6 +94,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div>
     </>
   )
 }

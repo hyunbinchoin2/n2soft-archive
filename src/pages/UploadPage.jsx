@@ -3,6 +3,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { uploadDocument, uploadTextOnly, CATEGORIES } from '../services/archiveService'
+import { Icon, FileBadge } from '../components/Icon'
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 // 50MB
 
@@ -80,9 +81,9 @@ export default function UploadPage() {
   if (success) {
     return (
       <div className="page-container" style={{ textAlign: 'center', paddingTop: 80 }}>
-        <div style={{ fontSize: '4rem', marginBottom: 20 }}>✅</div>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 8 }}>등록 완료!</h2>
-        <p style={{ color: 'var(--text3)' }}>페이지로 이동합니다...</p>
+        <span className="done-mark" aria-hidden="true"><Icon name="check" size={28} /></span>
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 700, marginBottom: 8 }}>등록했습니다</h2>
+        <p style={{ color: 'var(--text3)' }}>등록한 문서로 이동합니다…</p>
       </div>
     )
   }
@@ -128,13 +129,14 @@ export default function UploadPage() {
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
           style={{
-            border: `2px dashed ${dragOver ? 'var(--accent)' : file ? 'var(--green)' : 'var(--border2)'}`,
+            border: `2px dashed ${dragOver ? 'var(--text)' : file ? 'var(--green)' : 'var(--border2)'}`,
             borderRadius: 'var(--radius-lg)',
             padding: '40px 24px',
             textAlign: 'center',
             cursor: 'pointer',
-            transition: 'all 0.2s',
-            background: dragOver ? 'var(--accent-bg)' : file ? 'var(--green-bg)' : 'var(--surface)'
+            transition: 'border-color .2s, background-color .2s, transform .3s var(--ease)',
+            background: dragOver ? '#fff' : file ? 'var(--green-bg)' : 'var(--surface)',
+            transform: dragOver ? 'scale(1.01)' : 'none'
           }}
         >
           <input
@@ -147,7 +149,7 @@ export default function UploadPage() {
 
           {file ? (
             <>
-              <div style={{ fontSize: '2.5rem', marginBottom: 8 }}>{getFileEmoji(file.name.split('.').pop())}</div>
+              <div style={{ marginBottom: 10 }}><FileBadge type={file.name.split('.').pop()} size={52} /></div>
               <div style={{ fontWeight: 600, color: 'var(--text)' }}>{file.name}</div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text3)', marginTop: 4 }}>
                 {(file.size / 1024 / 1024).toFixed(2)} MB
@@ -163,7 +165,7 @@ export default function UploadPage() {
             </>
           ) : (
             <>
-              <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>📂</div>
+              <div style={{ width: 52, height: 52, borderRadius: 14, margin: '0 auto 12px', background: '#fff', border: '1px solid var(--border)', display: 'grid', placeItems: 'center', color: 'var(--text2)' }}><Icon name="upload" size={22} /></div>
               <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: 4 }}>
                 파일을 드래그하거나 클릭하여 선택 <span style={{ color: 'var(--text3)', fontWeight: 400 }}>(선택사항)</span>
               </div>
@@ -249,7 +251,7 @@ export default function UploadPage() {
         {error && (
           <div style={{
             background: 'var(--red-bg)',
-            border: '1px solid rgba(248,113,113,0.2)',
+            border: '1px solid #f1cdc9',
             borderRadius: 'var(--radius)',
             padding: '12px 16px',
             color: 'var(--red)',
@@ -294,13 +296,4 @@ export default function UploadPage() {
       </form>
     </div>
   )
-}
-
-function getFileEmoji(type) {
-  const map = {
-    pdf: '📄', doc: '📝', docx: '📝', xls: '📊', xlsx: '📊',
-    ppt: '📋', pptx: '📋', png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-    gif: '🖼️', mp4: '🎬', mp3: '🎵', zip: '📦', txt: '📃'
-  }
-  return map[type?.toLowerCase()] || '📁'
 }

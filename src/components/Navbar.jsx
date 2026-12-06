@@ -1,7 +1,9 @@
 // src/components/Navbar.jsx
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import logo from '../assets/n2soft-logo.png'
+import { Icon } from './Icon'
 
 export default function Navbar() {
   const { user, userInfo, logout, isAdmin } = useAuth()
@@ -15,22 +17,33 @@ export default function Navbar() {
   }
 
   const initial = userInfo?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || 'U'
+  const navRef = useRef(null)
+  const menuRef = useRef(null)
+
+  // 스크롤하면 상단바에 옅은 그림자, 메뉴는 바깥을 누르거나 Esc로 닫힘
+  useEffect(() => {
+    const onScroll = () => navRef.current && navRef.current.classList.toggle('scrolled', window.scrollY > 4)
+    const onDown = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setShowMenu(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setShowMenu(false) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    onScroll()
+    return () => { window.removeEventListener('scroll', onScroll); document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [])
 
   return (
-    <nav className="nav">
-      <NavLink to="/" className="nav-logo">
-        N2<span>SOFT</span> Archive
+    <nav className="nav" ref={navRef}>
+      <NavLink to="/" className="nav-logo" aria-label="N2SOFT 아카이브 홈">
+        <img src={logo} alt="N2SOFT" /><span className="sep" aria-hidden="true" /><span>아카이브</span>
       </NavLink>
 
       <form className="nav-search" onSubmit={handleSearch}>
-        <span className="search-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-        </span>
+        <span className="search-icon"><Icon name="search" size={16} /></span>
         <input
           type="text"
-          placeholder="아카이브 검색..."
+          aria-label="아카이브 검색"
+          placeholder="문서, Q&A, 태그 검색"
           value={queryStr}
           onChange={e => setQueryStr(e.target.value)}
         />
@@ -45,18 +58,22 @@ export default function Navbar() {
         {isAdmin && (
           <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>관리자</NavLink>
         )}
+      </div>
 
-        <div style={{ position: 'relative' }}>
-          <button className="nav-avatar" onClick={() => setShowMenu(v => !v)} title={userInfo?.name || user?.email}>
+      <div className="nav-account">
+        <NavLink to="/search" className="mobile-search-btn" aria-label="검색"><Icon name="search" size={19} /></NavLink>
+        <div style={{ position: 'relative' }} ref={menuRef}>
+          <button className="nav-avatar" onClick={() => setShowMenu(v => !v)} title={userInfo?.name || user?.email}
+            aria-label={'내 계정: ' + (userInfo?.name || user?.email || '')} aria-expanded={showMenu}>
             <div className="nav-avatar-fallback">{initial}</div>
           </button>
 
           {showMenu && (
-            <div style={{
+            <div className="nav-menu" style={{
               position: 'absolute', right: 0, top: 'calc(100% + 8px)',
-              background: 'var(--bg2)', border: '1px solid var(--border)',
-              borderRadius: 'var(--radius)', padding: '8px',
-              minWidth: 200, boxShadow: 'var(--shadow)', zIndex: 200
+              background: '#fff', border: '1px solid var(--border)',
+              borderRadius: 12, padding: '8px',
+              minWidth: 220, boxShadow: 'var(--shadow)', zIndex: 200
             }}>
               <div style={{ padding: '8px 12px 12px', borderBottom: '1px solid var(--border)' }}>
                 <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text)' }}>
@@ -78,11 +95,7 @@ export default function Navbar() {
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--red-bg)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                  <polyline points="16 17 21 12 16 7"/>
-                  <line x1="21" y1="12" x2="9" y2="12"/>
-                </svg>
+                <Icon name="logout" size={15} />
                 로그아웃
               </button>
             </div>
